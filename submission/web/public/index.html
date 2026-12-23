@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitar Tenaga: cluster map (example data)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0E1F1C; --panel: #16302B; --line: #2A4A43; --txt: #DFF5EA; --mut: #9DBFB2; --grn: #6FD08C; --org: #FF9A4D; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--txt); font: 14px/1.4 Inter, system-ui, sans-serif; display: flex; }
+.num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
+#mapwrap { position: relative; flex: 1; min-width: 0; }
+#map { position: absolute; inset: 0; background: #132A26; }
+.leaflet-tile-pane { filter: saturate(0.55) brightness(0.92); }
+#levels { position: absolute; z-index: 500; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); box-shadow: 0 4px 16px rgba(0,0,0,0.35); }
+#levels button { height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: var(--mut); font: 600 14px Inter, sans-serif; cursor: pointer; }
+#levels button[aria-pressed="true"] { background: var(--grn); color: var(--bg); }
+#cap { position: absolute; z-index: 500; left: 12px; bottom: 26px; padding: 6px 10px; border-radius: 10px; background: var(--bg); color: var(--mut); font-size: 12px; max-width: 70%; }
+aside { width: 430px; flex: none; height: 100%; overflow-y: auto; padding: 22px 20px 28px; display: flex; flex-direction: column; gap: 18px; border-left: 1px solid var(--line); }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.brand { font-size: 18px; color: var(--grn); }
+.chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--org); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--org); white-space: nowrap; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.steps button { display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font: 600 11px Inter, sans-serif; color: var(--mut); cursor: pointer; }
+.steps button::before { content: ""; height: 4px; border-radius: 2px; background: var(--line); }
+.steps button.on { color: var(--txt); } .steps button.on::before { background: var(--grn); }
+.steps button.cur { color: var(--grn); }
+.view { display: flex; flex-direction: column; gap: 18px; }
+.bars { display: flex; align-items: flex-end; gap: 8px; height: 72px; } .bars i { flex: 1; border-radius: 6px; background: var(--grn); } .bars i.low { background: var(--org); }
+.flow { margin: 0; padding: 0; list-style: none; counter-reset: f; display: flex; flex-direction: column; gap: 10px; }
+.flow li { counter-increment: f; position: relative; padding: 10px 14px 10px 54px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.flow li::before { content: counter(f); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--grn); color: var(--bg); font: 700 14px 'Space Grotesk', sans-serif; display: flex; align-items: center; justify-content: center; }
+.flow b { display: block; font-size: 15px; font-weight: 600; } .flow small { font-size: 12px; color: var(--mut); }
+.imp { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: 2px; } .imp small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); } .imp .big { font-size: 34px; line-height: 1.1; } .imp span { font-size: 13px; color: var(--mut); } .imp b { color: var(--txt); }
+.imp.hero .big { font-size: 52px; } .imp.hero { border-color: var(--org); box-shadow: 0 0 0 1px rgba(255,154,77,.25), 0 12px 40px -18px rgba(255,154,77,.7); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(111,208,140,.55); } 100% { box-shadow: 0 0 0 22px rgba(111,208,140,0); } }
+@keyframes pulseO { 0% { box-shadow: 0 0 0 0 rgba(255,154,77,.6); } 100% { box-shadow: 0 0 0 26px rgba(255,154,77,0); } }
+@keyframes flow { to { stroke-dashoffset: 24; } }
+@keyframes burst { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.bubble { animation: pulse 2.4s ease-out infinite; } .pin.host { animation: pulseO 2s ease-out infinite; }
+.flow { animation: flow .7s linear infinite; }
+.burst { border-radius: 50%; border: 6px solid #6FD08C; background: rgba(111,208,140,.25); animation: burst 1.4s ease-out forwards; pointer-events: none; }
+.popped { animation: pop .6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .bubble, .pin.host, .flow, .burst, .popped { animation: none; } .burst { display: none; } }
+#welcome { position: fixed; inset: 0; z-index: 2000; overflow-y: auto; background: radial-gradient(1200px 600px at 80% -10%, rgba(111,208,140,.16), transparent 60%), var(--bg); }
+#welcome[hidden] { display: none; }
+#src { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6,14,12,.72); backdrop-filter: blur(4px); } #src[hidden] { display: none; }
+.shot { display: block; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); background: #fff; } .srcbox img { display: block; width: 100%; height: auto; } #srcL[hidden] { display: none; }
+.srcbox { width: min(720px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--panel); border: 1px solid var(--grn); border-radius: 22px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.8); }
+#srcX { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--txt); font-size: 24px; cursor: pointer; }
+#src blockquote { margin: 0; padding-left: 14px; border-left: 3px solid var(--grn); font-size: 17px; line-height: 1.5; } #src blockquote:empty { display: none; }
+.winner { max-width: 1040px; margin: 0 auto; padding: 24px 24px 32px; display: flex; flex-direction: column; gap: 20px; }
+#welcome h1 { font-size: clamp(34px, 5.4vw, 58px); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; } #welcome h2 { font-size: 18px; margin-bottom: 12px; }
+.lead { margin-top: 14px; max-width: 62ch; font-size: 18px; line-height: 1.5; color: var(--mut); }
+.evgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ev { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; color: var(--txt); text-decoration: none; transition: border-color .15s, transform .15s; }
+.ev:hover, .ev:focus-visible { border-color: var(--grn); transform: translateY(-2px); outline: none; }
+.ev .num { font-size: 32px; line-height: 1; color: var(--org); } .ev p { font-size: 14px; line-height: 1.4; flex: 1; margin: 0; } .ev small { font-size: 12px; color: var(--grn); font-weight: 600; }
+.why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } .why ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--mut); font-size: 15px; line-height: 1.4; }
+#wGo { align-self: flex-start; padding: 0 32px; font-size: 18px; min-height: 60px; }
+#about { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--mut); font: 600 13px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+@media (max-width: 820px) { .evgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .why { grid-template-columns: 1fr; } #wGo { align-self: stretch; } }
+@media (max-width: 480px) { .evgrid { grid-template-columns: 1fr; } }
+.role { display: flex; flex-direction: column; gap: 14px; } .role[hidden] { display: none; }
+.seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); } .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--mut); font: 600 13px Inter, sans-serif; cursor: pointer; } .seg button[aria-pressed="true"] { background: var(--grn); color: var(--bg); }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--grn); text-transform: uppercase; letter-spacing: .08em; } .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--grn); animation: pulse 1.4s ease-out infinite; }
+.bins { display: flex; flex-direction: column; gap: 8px; } .bins div { display: grid; grid-template-columns: 120px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; } .bins i { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; } .bins b { display: block; height: 100%; border-radius: 5px; background: var(--grn); transition: width .6s ease; } .bins em { font-style: normal; font-weight: 600; text-align: right; }
+.route { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .route > .num { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--grn); color: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 14px; } .route div { flex: 1; min-width: 0; } .route b { display: block; font-size: 15px; font-weight: 600; } .route small { font-size: 12px; color: var(--mut); } .route em { font: 700 18px 'Space Grotesk', sans-serif; font-style: normal; white-space: nowrap; }
+.meter { height: 10px; margin-top: 8px; border-radius: 5px; background: var(--line); overflow: hidden; } .meter b { display: block; height: 100%; background: var(--grn); transition: width .6s ease; }
+.card { display: flex; flex-direction: column; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
+.drow { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: 13px; } .drow b { font-weight: 600; } .drow span { color: var(--mut); white-space: nowrap; } .drow .num { color: var(--txt); font-size: 15px; }
+.loop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .loop { counter-reset: l; } .loop span::before { counter-increment: l; content: counter(l) ". "; color: var(--grn); } .loop span { padding: 8px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; font-weight: 600; text-align: center; }
+h1 { margin: 0; font-size: 26px; line-height: 1.15; } h2 { margin: 0; font-size: 20px; }
+.sub { color: var(--mut); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stats .num { font-size: 26px; line-height: 1.05; } .stats span { display: block; font-size: 12px; color: var(--mut); }
+.verdict { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 600; }
+.price { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.price small { color: var(--mut); }
+.verdict i { width: 12px; height: 12px; flex: none; border-radius: 50%; background: currentColor; }
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); color: var(--txt); font: inherit; text-align: left; cursor: pointer; }
+.row[aria-pressed="true"] { border-color: var(--grn); }
+.row b { display: block; font-size: 15px; font-weight: 600; } .row small { font-size: 12px; color: var(--mut); }
+.row .r { margin-left: auto; text-align: right; } .row .r .num { display: block; font-size: 20px; color: var(--grn); }
+.row[aria-pressed="true"] .r .num { color: var(--org); }
+.cta { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px; border: 2px solid var(--grn); background: var(--grn); color: var(--bg); font: 600 16px Inter, sans-serif; cursor: pointer; }
+.cta.ghost { background: transparent; color: var(--grn); }
+.note { font-size: 12px; color: var(--mut); text-align: center; }
+.pay { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.pay b { display: block; font-size: 15px; font-weight: 600; } .pay small { font-size: 12px; color: var(--mut); } .pay .r { margin-left: auto; text-align: right; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; } .tile b { display: block; font-weight: 600; } .tile small { color: var(--mut); font-size: 12px; }
+.todo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 13px; } .todo span::before { content: "✓ "; color: var(--grn); font-weight: 700; }
+.pin { display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid var(--grn); background: #132A26; color: var(--grn); font: 700 16px 'Space Grotesk', sans-serif; box-shadow: 0 0 0 4px rgba(14,31,28,0.85); }
+.pin.on { background: var(--grn); color: var(--bg); } .pin.host { background: var(--org); border-color: var(--org); color: var(--bg); font-size: 13px; }
+.bubble { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: rgba(14,31,28,0.88); border: 2px solid var(--grn); color: var(--txt); text-align: center; line-height: 1.15; font-size: 11px; }
+.bubble .num { font-size: 18px; color: var(--grn); } .bubble.no { border-color: var(--org); } .bubble.no .num { color: var(--org); }
+.leaflet-tooltip.lbl { background: var(--bg); border: 0; color: var(--txt); font: 600 12px Inter, sans-serif; padding: 2px 8px; border-radius: 8px; box-shadow: none; } .leaflet-tooltip.lbl::before { display: none; }
+[hidden] { display: none !important; }
+@media (max-width: 820px) { body { flex-direction: column; } #mapwrap { flex: none; height: 46vh; } aside { width: 100%; height: auto; flex: 1; border-left: 0; border-top: 1px solid var(--line); } #levels button { padding: 0 10px; font-size: 13px; } #cap { display: none; } }
+</style>
+</head>
+<body>
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="winner">
+    <div class="top"><div class="brand num">Kitar Tenaga</div><span class="chip" style="border-color: var(--grn); color: var(--grn)">Future Ready Johor · Green Economy</span></div>
+    <div><h1 class="num" id="wTitle">Johor buries its own cooking gas.</h1>
+      <p class="lead">Every day, Johor's kitchens throw food into the bin and buy fossil gas to cook the next meal. Food waste can become that gas, but one kitchen alone is usually too small to make it pay.</p></div>
+    <button type="button" class="cta" id="wGo">See what Johor could gain →</button>
+    <div><h2 class="num">The evidence</h2><div class="evgrid"><a class="ev" data-i="0" href="https://www.thestar.com.my/news/nation/2024/11/27/food-waste-accounts-for-40-of-waste-sent-to-johor-landfills-state-assembly-hears" target="_blank" rel="noopener"><span class="num">40%</span><p>of the waste sent to Johor's landfills is food.</p><small>The Star, 27 Nov 2024 ↗</small></a><a class="ev" data-i="1" href="https://www.dosm.gov.my/portal-main/release-content/economic-census-2023-food-and-beverage-services-sector" target="_blank" rel="noopener"><span class="num">15,727</span><p>food and beverage businesses operate in Johor, second highest in Malaysia.</p><small>DOSM Economic Census, 5 Aug 2024 ↗</small></a><a class="ev" data-i="2" href="https://www.thestar.com.my/news/nation/2025/06/04/its-a-gas-tronomic-issue" target="_blank" rel="noopener"><span class="num">RM70</span><p>for a commercial LPG cylinder, against RM26 subsidised. Almost three times the cost.</p><small>The Star, 4 Jun 2025 ↗</small></a><a class="ev" data-i="3" href="https://www.thestar.com.my/news/nation/2026/07/02/malaysian-households-waste-up-to-973kg-of-food-per-capita-annually-says-stats-dept" target="_blank" rel="noopener"><span class="num">97.3 kg</span><p>of food wasted per person a year in Malaysian households, at most.</p><small>The Star, citing DOSM, 2 Jul 2026 ↗</small></a><a class="ev" data-i="4" href="https://eprints.whiterose.ac.uk/112403/" target="_blank" rel="noopener"><span class="num">1,008 m³</span><p>of biogas from 4,574 kg of food waste at one small London digester. The technology works.</p><small>Walker et al., Waste Management, 2017 ↗</small></a><a class="ev" data-i="5" href="https://www.cgc.com.my/en-us/what-we-do/guarantee/green-technology-financing-scheme-i-5-0" target="_blank" rel="noopener"><span class="num">31 Dec</span><p>2026: the GTFS 5.0 green loan guarantee closes. An extension to 2030 is reported, but its terms are not out.</p><small>CGC Malaysia, checked 12 Dec 2026 ↗</small></a></div></div>
+    <div class="why">
+      <div><h2 class="num">Why it is not solved</h2><ul><li>An owner cannot tell if their waste is enough to pay for a digester.</li><li>One kitchen is usually too small, and nobody coordinates the neighbours.</li><li>Loan and tax rules keep changing, so owners wait.</li></ul></div>
+      <div><h2 class="num">What Kitar Tenaga does</h2><ul><li>Measures what each kitchen's food waste is worth as cooking gas.</li><li>Finds the neighbours that make a shared digester pay.</li><li>Pays neighbours cashback points for every kilogram they send.</li></ul></div>
+    </div>
+    <div class="note">Tap a figure to see the quoted passage and open its source. What follows is a demo: the Johor view is a simulation from census figures, and every site on the map is an example.</div>
+  </div>
+</div>
+<div id="src" hidden role="dialog" aria-modal="true" aria-labelledby="srcT">
+  <div class="srcbox">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><small id="srcS" style="color: var(--grn); font-weight: 700"></small><h2 class="num" id="srcT" style="font-size: 20px; margin-top: 4px"></h2></div><button type="button" id="srcX" aria-label="Close">×</button></div>
+    <div class="num" id="srcN" style="font-size: 44px; color: var(--org); line-height: 1"></div>
+    <a id="srcL" class="shot" target="_blank" rel="noopener"><img id="srcI" alt=""></a>
+    <blockquote id="srcQ"></blockquote>
+    <p id="srcP" style="margin: 0; color: var(--mut); font-size: 14px"></p>
+    <a class="cta" id="srcA" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; text-decoration: none">Open the original source ↗</a>
+  </div>
+</div>
+<div id="mapwrap">
+  <div id="map" role="application" aria-label="Map of example sites in Pasir Gudang"></div>
+  <div id="levels" role="group" aria-label="Map level">
+    <button type="button" data-level="cluster" aria-pressed="true">Cluster</button>
+    <button type="button" data-level="area" aria-pressed="false">Area</button>
+    <button type="button" data-level="council" aria-pressed="false">Council</button>
+    <button type="button" data-level="johor" aria-pressed="false">Johor</button>
+  </div>
+  <div id="cap"></div>
+</div>
+<aside>
+  <div class="top"><div class="brand num">Kitar Tenaga</div><span style="display: flex; align-items: center; gap: 10px"><button type="button" id="about">The problem</button><button type="button" id="daily" style="min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--grn); font: 600 13px Inter, sans-serif; text-decoration: underline; cursor: pointer">Daily app</button><span class="chip" id="chip">Example data</span></span></div>
+  <div class="steps" id="steps" role="group" aria-label="Steps">
+    <button type="button" data-step="1">1. Measure</button><button type="button" data-step="2">2. Pool</button><button type="button" data-step="3">3. Points</button><button type="button" data-step="4">4. Pay</button><button type="button" data-step="5">5. Start</button>
+  </div>
+
+  <section class="view" data-view="1">
+    <div><h1 class="num">Measure your food waste for 7 days</h1><div class="sub" style="margin-top: 6px">A scale under each sorted bin logs every weight. Nobody types.</div></div>
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b>Food court (you)</b><span class="chip">Scale: next build</span></div>
+      <div class="bars" aria-hidden="true"><i style="height: 62px"></i><i style="height: 58px"></i><i style="height: 66px"></i><i style="height: 60px"></i><i style="height: 70px"></i><i style="height: 70px"></i><i style="height: 28px" class="low"></i></div>
+      <div class="stats"><div><div class="num">150 kg</div><span>a day, average</span></div><div><div class="num">28</div><span>cylinders a month</span></div><div><div class="num" style="color: var(--org)">10.6 yrs</div><span>payback alone</span></div></div>
+      <div class="verdict" style="color: var(--org)"><i></i><span>Too small alone. A shared digester needs neighbours.</span></div>
+    </div>
+    <button type="button" class="cta" data-go="2">Next: find neighbours →</button>
+  </section>
+
+  <section class="view" data-view="2">
+    <div><h1 class="num">Add the neighbours</h1><div class="sub" style="margin-top: 6px">Tap a neighbour on the map to pool its food waste. Circle: 1 km around you.</div></div>
+    <div class="card">
+      <div class="stats">
+        <div><div class="num" id="kg"></div><span>pooled a day</span></div>
+        <div><div class="num" id="cyl"></div><span>cylinders a month</span></div>
+        <div><div class="num" id="pay"></div><span>payback</span></div>
+      </div>
+      <div class="verdict" id="verdict"><i></i><span></span></div>
+      <div class="price"><small>Host buys gas at</small><div class="seg" role="group" aria-label="Gas price the host pays"><button type="button" data-price="70" aria-pressed="true">RM70 commercial</button><button type="button" data-price="26" aria-pressed="false">RM26 subsidised</button></div></div>
+    </div>
+    <div id="rows" class="rows" hidden></div>
+    <div class="card" style="text-align: center; color: var(--mut); font-size: 14px"><span class="num" id="nJoined" style="color: var(--txt); font-size: 18px"></span> neighbours joined. Tap a green circle on the map to add or remove one.</div>
+    <button type="button" class="cta" data-go="3">Next: what neighbours earn →</button>
+    <button type="button" class="cta ghost" data-go="1">← Back</button>
+  </section>
+
+  <section class="view" data-view="3">
+    <div><h1 class="num">Neighbours earn points</h1><div class="sub" style="margin-top: 6px">10 points a kg, like card cashback. 100 points = RM1, paid monthly.</div></div>
+    <div id="rows3" class="rows"></div>
+    <div class="card"><div class="stats" style="grid-template-columns: repeat(2, minmax(0, 1fr))"><div><div class="num" id="cashOut"></div><span>cashback you pay a month</span></div><div><div class="num" id="keep" style="color: var(--grn)"></div><span>gas savings you keep a month</span></div></div></div>
+    <button type="button" class="cta" data-go="4">Next: how to pay for it →</button>
+    <button type="button" class="cta ghost" data-go="2">← Back</button>
+  </section>
+
+  <section class="view" data-view="4">
+    <div><h1 class="num">How the shared digester gets paid for</h1><div class="sub" style="margin-top: 6px">Three ways to cover RM250,000 (example quote).</div></div>
+    <div class="rows">
+      <div class="pay"><div><b>Gas savings</b><small id="paySav"></small></div><div class="r"><span class="chip" style="border-color: var(--grn); color: var(--grn)" id="payYrs"></span></div></div>
+      <div class="pay"><div><b>Green loan guarantee</b><small>GTFS 5.0 closes 31 Dec 2026. Extension to 2030 reported; new terms not published yet</small></div><div class="r"><span class="chip">check first</span></div></div>
+      <div class="pay"><div><b>Tax allowance (GITA)</b><small>New rules proposed from 1 Jan 2027. Confirm with MIDA</small></div><div class="r"><span class="chip">check first</span></div></div>
+    </div>
+    <div class="rows"><h2 class="num" style="font-size: 18px">If the cluster does not pay</h2>
+      <div class="grid2">
+        <div class="tile"><b>Green electricity</b><small>TNB tariff, no equipment</small></div>
+        <div class="tile"><b>Rooftop solar</b><small>Solar ATAP</small></div>
+        <div class="tile"><b>Sell used oil</b><small>income</small></div>
+        <div class="tile"><b>Composter</b><small>no scheme found</small></div>
+      </div>
+    </div>
+    <button type="button" class="cta" data-go="5">Next: start the cluster →</button>
+    <button type="button" class="cta ghost" data-go="3">← Back</button>
+  </section>
+
+  <section class="view" data-view="5">
+    <div><h1 class="num">Start the cluster</h1><div class="sub" style="margin-top: 6px">What happens after you say yes, in order.</div></div>
+    <ol class="flow">
+      <li><b>Neighbours confirm</b><small>Each site accepts the invite and its points rate.</small></li>
+      <li><b>Lab test of the pooled waste</b><small>Confirms the forecast before any money is spent.</small></li>
+      <li><b>Two supplier quotes</b><small>Sized from the measured kg a day.</small></li>
+      <li><b>Loan and council approval</b><small>The cluster report goes to the bank and the council.</small></li>
+      <li><b>Install and start-up</b><small>About three weeks to reach full gas.</small></li>
+    </ol>
+    <div class="card"><b>Then, every day</b>
+      <div class="loop"><span>Sort into bins</span><span>Scale logs kg</span><span>Collect to the host</span><span>Digester makes gas</span><span>Host cooks with it</span><span>Neighbours get points</span></div>
+      <small style="color: var(--mut)">Monthly: cashback paid, fertiliser goes to an agreed outlet, forecast checked against the gas meter.</small>
+    </div>
+    <button type="button" class="cta" data-go="6">Open the daily app →</button>
+    <button type="button" class="cta ghost" data-go="4">← Back</button>
+  </section>
+
+  <section class="view" data-view="6" hidden>
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+      <div><h1 class="num">Today</h1><div class="sub" id="dWho" style="margin-top: 4px"></div></div>
+      <div class="seg" role="group" aria-label="Who is using the app"><button type="button" data-role="member" aria-pressed="true">Member</button><button type="button" data-role="host" aria-pressed="false">Host</button></div>
+    </div>
+
+    <div id="dMember" class="role">
+      <div class="imp hero"><small>Cashback this month</small><div class="num big" id="dRM" style="color: var(--org)"></div><span><b id="dPts"></b> points today · paid on the 1st by the host, from its gas savings</span></div>
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><b>Live from your bin scales</b><span class="live"><i></i>live</span></div>
+        <div style="display: flex; align-items: baseline; gap: 10px"><div class="num" style="font-size: 44px; line-height: 1" id="dKg"></div><span style="color: var(--mut)">kg today, nothing typed</span></div>
+        <div class="bins"><div><span>Rice and noodles</span><i><b id="b0"></b></i><em id="k0"></em></div><div><span>Vegetables</span><i><b id="b1"></b></i><em id="k1"></em></div><div><span>Meat and fish</span><i><b id="b2"></b></i><em id="k2"></em></div></div>
+        <small id="dLast" style="color: var(--grn); font-weight: 600"></small>
+      </div>
+      <div class="card">
+        <b>Where today's waste goes</b>
+        <div class="route"><span class="num">1</span><div><b>Food court digester</b><small>450 m away · pickup 3:00 pm · it needs <span id="dNeed"></span> kg more today</small></div><em id="dSend"></em></div>
+        <div class="route"><span class="num">2</span><div><b>Used cooking oil collector</b><small>Never into the digester · sold separately</small></div><em>3 kg</em></div>
+        <div class="route"><span class="num">3</span><div><b>General waste</b><small>Bones, shells, plastic · spotted in the bin photo</small></div><em>2 kg</em></div>
+      </div>
+      <div class="card"><div style="display: flex; justify-content: space-between; align-items: baseline"><b>Stored history</b><small style="color: var(--mut)">last 14 days · 30 days kept</small></div><div class="bars" id="dHist" aria-hidden="true" style="height: 56px"></div><small style="color: var(--mut)">1,742 kg logged in 30 days · 17,420 points · RM174 earned</small></div>
+    </div>
+
+    <div id="dHost" class="role" hidden>
+      <div class="imp hero"><small>Digester intake today</small><div class="num big" id="hKg" style="color: var(--grn)"></div><span>of the <b>255 kg</b> the digester needs each day to pay back</span><div class="meter"><b id="hBar"></b></div></div>
+      <div class="card"><b>Arriving from</b>
+        <div class="route"><div><b>Your own kitchen</b></div><em id="h0"></em></div>
+        <div class="route"><div><b>Factory canteen</b></div><em id="h1"></em></div>
+        <div class="route"><div><b>Restoran</b></div><em id="h2"></em></div>
+      </div>
+      <div class="card"><div class="stats" style="grid-template-columns: repeat(2, minmax(0, 1fr))"><div><div class="num" id="hGas"></div><span>m³ of cooking gas made today</span></div><div><div class="num" id="hOwe" style="color: var(--org)"></div><span>cashback owed today</span></div></div></div>
+      <div class="card" style="border-color: var(--org)"><b>Next action</b><small style="color: var(--mut); font-size: 14px" id="hNext"></small></div>
+    </div>
+    <button type="button" class="cta ghost" data-go="5">← Back to the plan</button>
+    <div class="note">A simulated day. The scale device is the next build, so these readings are generated, not measured. Rates and routes are examples.</div>
+  </section>
+
+  <section class="view" data-view="9" hidden>
+    <div><h1 class="num">Johor throws away its own cooking gas</h1><div class="sub" style="margin-top: 6px">Every household in every district, simulated. Drag the slider to see what the food waste is worth.</div></div>
+    <div class="card">
+      <label for="part" style="display: flex; justify-content: space-between; align-items: baseline"><b>Homes taking part</b><span class="num" style="font-size: 22px; color: var(--grn)" id="partV"></span></label>
+      <input id="part" type="range" min="5" max="100" step="5" value="10" style="width: 100%; height: 44px; accent-color: #6FD08C">
+      <div class="sub" style="font-size: 13px"><span id="jHomes"></span> homes · <span id="jT"></span> tonnes of food waste a day · <span id="jClu"></span> shared digesters</div>
+    </div>
+    <div class="rows"><h2 class="num" style="font-size: 18px">What Johor gains in a year</h2>
+      <div class="imp hero"><small>Money</small><div class="num big" id="jRM" style="color: var(--org)"></div><span>of cooking gas no longer bought, at RM70 a cylinder (<span id="jRM26"></span> at the subsidised RM26)</span></div>
+      <div class="imp"><small>Gas</small><div class="num big" id="jCyl"></div><span>LPG cylinders replaced by gas made from food waste</span></div>
+      <div class="imp"><small>Cleaner Johor</small><div class="num big" id="jLand" style="color: var(--grn)"></div><span>tonnes of food waste kept out of landfill, avoiding about <b id="jCO2"></b> tonnes of CO₂e</span></div>
+    </div>
+    <button type="button" class="cta" id="jBack">Zoom in to one kitchen →</button>
+    <div class="rows"><h2 class="num" style="font-size: 18px">By district</h2><div id="jRows" class="rows" style="gap: 6px"></div></div>
+    <div class="note">Population: Census 2020 (DOSM). Food waste: up to 97.3 kg a person a year (DOSM, reported July 2026), so this is an upper estimate. Homes: population ÷ 3.8 (national average household). Gas yield from our model. CO₂e: 0.741 kg saved per kg of waste, measured at one UK plant (Walker 2017). Before digester, collection and running costs. A simulation, not a measurement.</div>
+  </section>
+
+  <div class="note" id="exNote">All sites and totals are examples. Payback and cashback rate are estimates. Homes are grouped, never shown one by one.</div>
+</aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Example data only: every site, weight and total below is invented for the demo.
+var HOST = { name: 'Food court (host)', kg: 150, ll: [1.4703, 103.9020] };
+var SITES = [
+  { name: 'Factory canteen', kg: 60, ll: [1.4748, 103.8978] },
+  { name: 'Restoran', kg: 45, ll: [1.4741, 103.9075] },
+  { name: 'Kopitiam', kg: 25, ll: [1.4662, 103.9068] },
+  { name: '40 homes (one taman)', kg: 40, ll: [1.4655, 103.8972] }
+];
+var AREAS = [
+  { name: 'This cluster', kg: 320, ok: true, ll: [1.4703, 103.9020] },
+  { name: 'Area B', kg: 410, ok: true, ll: [1.4930, 103.9150] },
+  { name: 'Area C', kg: 140, ok: false, ll: [1.5080, 103.8790] },
+  { name: 'Area D', kg: 265, ok: true, ll: [1.4850, 103.8700] }
+];
+var COUNCIL = { name: 'Council area', kg: 1135, clusters: 3, ll: [1.4760, 103.8950] };
+// Whole-Johor simulation. Population: Census 2020 by district (DOSM). The rest are stated assumptions.
+var DISTRICTS = [
+  { name: 'Johor Bahru', pop: 1711191, ll: [1.492, 103.741] }, { name: 'Batu Pahat', pop: 495338, ll: [1.855, 102.933] },
+  { name: 'Kulai', pop: 329497, ll: [1.657, 103.603] }, { name: 'Kluang', pop: 323762, ll: [2.031, 103.318] },
+  { name: 'Muar', pop: 314776, ll: [2.045, 102.569] }, { name: 'Kota Tinggi', pop: 222382, ll: [1.738, 103.899] },
+  { name: 'Segamat', pop: 197762, ll: [2.515, 102.816] }, { name: 'Pontian', pop: 173318, ll: [1.487, 103.390] },
+  { name: 'Tangkak', pop: 163449, ll: [2.267, 102.545] }, { name: 'Mersing', pop: 78195, ll: [2.431, 103.836] }
+];
+var KG_PER_PERSON_DAY = 97.3 / 365, HOUSEHOLD_SIZE = 3.8, CLUSTER_KG = 320;
+// CO2e saved per kg of food waste digested: 0.741 kg, measured at Walker et al. 2017's plant (UK).
+var CO2_PER_KG = 0.741, RM_COMMERCIAL = 70, RM_SUBSIDISED = 26;
+function rm(n) { return n >= 1e6 ? 'RM' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : 'RM' + fmt(n); }
+function big(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : fmt(n); }
+// Limits: a cluster is capped by members and by the digester; the map shows pins up to a ceiling, then area totals.
+var MAX_CLUSTER_MEMBERS = 100, MAX_PINS_IN_VIEW = 1000, RADIUS_M = 1000;
+var COST = 250000, SAVE_PER_KG = 157.2, CASH_PER_KG = 36.5, CYL_PER_KG = 0.18725, TARGET_YEARS = 7;
+var joined = [false, false, false, false], level = 'cluster';
+
+var map = L.map('map', { zoomControl: false }).setView(HOST.ll, 15);
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+var gCluster = L.layerGroup().addTo(map), gArea = L.layerGroup(), gCouncil = L.layerGroup(), gJohor = L.layerGroup();
+function pin(cls, text, size) { return L.divIcon({ className: '', html: '<div class="pin ' + cls + '" style="width:' + size + 'px;height:' + size + 'px">' + text + '</div>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }); }
+function bubble(a, size, line2) { return L.divIcon({ className: '', html: '<div class="bubble' + (a.ok === false ? ' no' : '') + '" style="width:' + size + 'px;height:' + size + 'px"><span class="num">' + a.kg.toLocaleString('en-US') + '</span>kg a day<br>' + line2 + '</div>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }); }
+var ring = L.circle(HOST.ll, { radius: RADIUS_M, color: '#6FD08C', weight: 2, dashArray: '6 8', fillColor: '#6FD08C', fillOpacity: 0.06 }).addTo(gCluster);
+var lines = SITES.map(function (s) { return L.polyline([HOST.ll, s.ll], { color: '#1F8A4C', weight: 6, opacity: 0, dashArray: '12 12', lineCap: 'round', className: 'flow' }).addTo(gCluster); });
+L.marker(HOST.ll, { icon: pin('host', '150', 56), keyboard: false, zIndexOffset: 500 }).addTo(gCluster).bindTooltip('Food court · shared digester', { permanent: true, direction: 'bottom', offset: [0, 28], className: 'lbl' });
+var markers = SITES.map(function (s, i) {
+  return L.marker(s.ll, { icon: pin('', s.kg, 48), title: s.name + ', ' + s.kg + ' kg a day' }).addTo(gCluster)
+    .bindTooltip(s.name, { permanent: true, direction: 'bottom', offset: [0, 24], className: 'lbl' }).on('click', function () { toggle(i); });
+});
+AREAS.forEach(function (a) { L.marker(a.ll, { icon: bubble(a, 92, a.ok ? 'pays' : 'too small'), title: a.name }).addTo(gArea).bindTooltip(a.name, { permanent: true, direction: 'bottom', offset: [0, 46], className: 'lbl' }); });
+L.marker(COUNCIL.ll, { icon: bubble(COUNCIL, 128, COUNCIL.clusters + ' clusters pay'), title: COUNCIL.name }).addTo(gCouncil).bindTooltip('Council area total', { permanent: true, direction: 'bottom', offset: [0, 64], className: 'lbl' });
+
+function $(id) { return document.getElementById(id); }
+function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+var CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Count a number up (or down) from the value the element last showed.
+function count(id, to, f, ms) {
+  var el = $(id), from = el._v === undefined ? 0 : el._v, t0 = null; el._v = to; el._run = (el._run || 0) + 1; var run = el._run;
+  if (CALM || from === to) { el.textContent = f(to); return; }
+  function step(t) { if (run !== el._run) return; if (t0 === null) t0 = t; var k = Math.min(1, (t - t0) / (ms || 500)), e = 1 - Math.pow(1 - k, 3); el.textContent = f(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); }
+  requestAnimationFrame(step);
+}
+function dIcon(d, t) { var size = Math.round(46 + 54 * Math.sqrt(d.pop / 1711191)); return L.divIcon({ className: '', html: '<div class="bubble" style="width:' + size + 'px;height:' + size + 'px"><span class="num">' + (t >= 10 ? fmt(t) : t.toFixed(1)) + ' t</span>a day</div>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }); }
+var dMarkers = DISTRICTS.map(function (d) { return L.marker(d.ll, { icon: dIcon(d, 0), title: d.name }).addTo(gJohor).bindTooltip(d.name, { permanent: true, direction: 'bottom', offset: [0, Math.round(23 + 27 * Math.sqrt(d.pop / 1711191))], className: 'lbl' }); });
+var firstJ = true;
+function renderJohor() {
+  var share = Number($('part').value) / 100, pop = 0, rows = '';
+  DISTRICTS.forEach(function (d, i) {
+    var kg = d.pop * KG_PER_PERSON_DAY * share; pop += d.pop; dMarkers[i].setIcon(dIcon(d, kg / 1000));
+    rows += '<div class="drow"><b>' + d.name + '</b><span><span class="num">' + (kg / 1000 >= 10 ? fmt(kg / 1000) : (kg / 1000).toFixed(1)) + '</span> t a day</span><span><span class="num">' + fmt(kg * CYL_PER_KG) + '</span> cylinders</span></div>';
+  });
+  var kgAll = pop * KG_PER_PERSON_DAY * share;
+  $('partV').textContent = Math.round(share * 100) + '%'; $('jHomes').textContent = fmt(pop / HOUSEHOLD_SIZE * share); $('jT').textContent = fmt(kgAll / 1000);
+  var cylY = kgAll * CYL_PER_KG * 12, ms = firstJ ? 1600 : 350; firstJ = false; $('jClu').textContent = fmt(kgAll / CLUSTER_KG);
+  count('jCyl', cylY, big, ms); count('jRM', cylY * RM_COMMERCIAL, rm, ms); $('jRM26').textContent = rm(cylY * RM_SUBSIDISED); count('jLand', kgAll * 365 / 1000, fmt, ms); count('jCO2', kgAll * 365 / 1000 * CO2_PER_KG, fmt, ms); $('jRows').innerHTML = rows;
+}
+$('part').oninput = renderJohor;
+function toggle(i) {
+  var members = 1 + joined.filter(Boolean).length;
+  if (!joined[i] && members >= MAX_CLUSTER_MEMBERS) return;
+  joined[i] = !joined[i]; render();
+}
+function calc() {
+  var nk = 0; SITES.forEach(function (s, i) { if (joined[i]) nk += s.kg; });
+  var total = HOST.kg + nk, saving = SAVE_PER_KG * gasPrice / RM_COMMERCIAL * total, pay = COST / (saving - CASH_PER_KG * nk);
+  return { nk: nk, total: total, saving: saving, pay: pay, ok: pay <= TARGET_YEARS };
+}
+var wasOk = null;
+function celebrate() {
+  if (CALM) return;
+  var m = L.marker(HOST.ll, { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: '', html: '<div class="burst" style="width:520px;height:520px"></div>', iconSize: [520, 520], iconAnchor: [260, 260] }) }).addTo(map);
+  setTimeout(function () { map.removeLayer(m); }, 1500);
+  var card = $('pay').closest('.card'); card.classList.remove('popped'); void card.offsetWidth; card.classList.add('popped');
+}
+var gasPrice = RM_COMMERCIAL;
+function render() {
+  var c = calc(), col = c.ok ? '#6FD08C' : '#FF9A4D';
+  count('kg', c.total, function (v) { return Math.round(v) + ' kg'; }); count('cyl', c.total * CYL_PER_KG, fmt);
+  count('pay', c.pay, function (v) { return v.toFixed(1) + ' yrs'; }); $('pay').style.color = col;
+  if (c.ok && wasOk === false && level === 'cluster') celebrate(); wasOk = c.ok;
+  $('verdict').style.color = col; $('verdict').lastChild.textContent = c.ok ? 'Pays back within 7 years, after cashback.' : gasPrice === RM_SUBSIDISED ? 'Does not pay on subsidised gas. Pick a host on commercial gas.' : 'Not yet. Add a neighbour.';
+  $('rows').innerHTML = ''; $('rows3').innerHTML = '';
+  SITES.forEach(function (s, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'row'; b.setAttribute('aria-pressed', joined[i]);
+    b.innerHTML = '<div><b>' + s.name + '</b><small>' + s.kg + ' kg a day</small></div><div class="r"><span class="num">' + (joined[i] ? 'Joined' : '+ Join') + '</span><small>' + (joined[i] ? 'tap to remove' : 'adds ' + s.kg + ' kg') + '</small></div>';
+    b.onclick = function () { toggle(i); }; $('rows').appendChild(b);
+    if (joined[i]) { var d = document.createElement('div'); d.className = 'row'; d.setAttribute('aria-pressed', 'true'); d.style.cursor = 'default';
+      d.innerHTML = '<div><b>' + s.name + '</b><small>' + s.kg + ' kg a day</small></div><div class="r"><span class="num">' + (s.kg * 300).toLocaleString('en-US') + ' pts</span><small>RM' + s.kg * 3 + ' a month</small></div>'; $('rows3').appendChild(d); }
+    markers[i].setIcon(pin(joined[i] ? 'on' : '', s.kg, 48)); lines[i].setStyle({ opacity: joined[i] ? 0.9 : 0 });
+  });
+  $('nJoined').textContent = joined.filter(Boolean).length + ' of ' + SITES.length;
+  if (!c.nk) $('rows3').innerHTML = '<div class="card">No neighbours joined yet. Go back one step and add one.</div>';
+  var monthlyN = Math.round(c.saving / 12 / 10) * 10, monthly = monthlyN.toLocaleString('en-US');
+  $('cashOut').textContent = 'RM' + c.nk * 3; $('keep').textContent = 'RM' + (monthlyN - c.nk * 3).toLocaleString('en-US');
+  ring.setStyle({ fillOpacity: c.ok ? 0.14 : 0.06 });
+  $('paySav').textContent = 'About RM' + monthly + ' a month at ' + c.total + ' kg a day, gas at RM' + gasPrice; $('payYrs').textContent = c.pay.toFixed(1) + ' yrs';
+  var pins = level === 'cluster' ? 1 + SITES.length : level === 'area' ? AREAS.length : level === 'johor' ? DISTRICTS.length : 1;
+  $('cap').textContent = level === 'cluster' ? 'Showing ' + pins + ' sites. Up to ' + MAX_CLUSTER_MEMBERS + ' members a cluster; up to ' + MAX_PINS_IN_VIEW.toLocaleString('en-US') + ' pins a view, then area totals.'
+    : level === 'area' ? 'Area totals. Homes and kitchens are grouped, so no single site is visible.' : level === 'johor' ? 'Johor: 10 district totals stand in for about a million homes. Simulation from census figures.' : 'Council view: one total for planners, TNB and investors.';
+}
+function setLevel(l) {
+  level = l;
+  [['cluster', gCluster, 15, HOST.ll], ['area', gArea, 13, [1.4760, 103.8950]], ['council', gCouncil, 12, COUNCIL.ll], ['johor', gJohor, 9, [2.0, 103.25]]].forEach(function (x) {
+    if (x[0] === l) { x[1].addTo(map); if (l === 'cluster') map.fitBounds(L.latLngBounds([HOST.ll].concat(SITES.map(function (x) { return x.ll; }))), { paddingTopLeft: [50, 100], paddingBottomRight: [50, 50], maxZoom: 15 }); else map.setView(x[3], x[2]); } else { map.removeLayer(x[1]); }
+  });
+  document.querySelectorAll('#levels button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.level === l); });
+  if (l === 'johor') { lastStep = curStep < 9 ? curStep : lastStep; go(9); renderJohor(); } else if (curStep === 9) { go(lastStep); }
+  $('exNote').hidden = l === 'johor'; $('chip').textContent = l === 'johor' ? 'Simulation' : 'Example data';
+  render();
+}
+document.querySelectorAll('#levels button').forEach(function (b) { b.onclick = function () { setLevel(b.dataset.level); }; });
+var curStep = 1, lastStep = 1;
+function go(n) {
+  curStep = n;
+  document.querySelectorAll('.view').forEach(function (v) { v.hidden = Number(v.dataset.view) !== n; });
+  document.querySelectorAll('#steps button').forEach(function (b) { var k = Number(b.dataset.step); b.className = n === 9 ? '' : (k <= n ? 'on' : '') + (k === n ? ' cur' : ''); b.setAttribute('aria-current', k === n ? 'step' : 'false'); });
+  document.querySelector('aside').scrollTop = 0; window.scrollTo(0, 0);
+  clearInterval(dTimer); dTimer = null; if (n === 6) { renderDaily('Waiting for the next reading…'); dTimer = setInterval(tickDaily, 1800); }
+}
+document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { var n = Number(b.dataset.go); if (n === 6) openDaily(); else go(n); }; });
+document.querySelectorAll('#steps button').forEach(function (b) { b.onclick = function () { var n = Number(b.dataset.step); if (level === 'johor') { lastStep = n; setLevel('cluster'); } else go(n); }; });
+$('jBack').onclick = function () {
+  if (CALM) { setLevel('cluster'); return; }
+  map.removeLayer(gJohor); gCluster.addTo(map); $('cap').textContent = 'Zooming in to one food court in Pasir Gudang.';
+  map.flyToBounds(L.latLngBounds([HOST.ll].concat(SITES.map(function (x) { return x.ll; }))), { padding: [44, 60], maxZoom: 15, duration: 3.5 });
+  map.once('moveend', function () { setLevel('cluster'); });
+};
+function welcome(on) {
+  $('welcome').hidden = !on;
+  if (on) { $('welcome').scrollTop = 0; $('wGo').focus({ preventScroll: true }); return; }
+  map.invalidateSize();
+  if (level === 'johor') { ['jRM', 'jCyl', 'jLand', 'jCO2'].forEach(function (id) { $(id)._v = 0; }); firstJ = true; renderJohor(); }
+}
+var SHOTS = ['03a-johor-landfill-40pct', '11a-dosm-johor-fnb', '01a-lpg-commercial-rm70', '', '05a-walker-2017-london-digester', '07a-gtfs-5-period'];
+// Crop window per screenshot: [aspect ratio, image width %, shift up %], so the highlighted sentence fills the frame.
+var CROPS = { '03a-johor-landfill-40pct': ['735 / 430', 149.7, 19], '01a-lpg-commercial-rm70': ['548 / 215', 134, 45] };
+var QUOTES = [{"t": "Food waste accounts for 40% of waste sent to Johor landfills, state assembly hears", "q": "Some 40% of waste sent to landfills statewide comprised food waste, says Datuk Mohd Jafni Md Shukor."}, {"t": "Economic Census 2023: Food and Beverage Services Sector", "q": "Selangor recorded the highest number of establishments with 24,625 establishments (18.0%), followed by Johor with 15,727 establishments (11.5%)."}, {"t": "It's a gas-tronomic issue", "q": "A subsidised LPG gas cylinder costs RM26. But the commercial variation is priced at RM70, which means an almost three times increase in cost."}, {"t": "Malaysian households waste up to 97.3 kg of food per capita annually, says Stats Dept", "q": ""}, {"t": "Assessment of micro-scale anaerobic digestion for management of urban organic waste: a case study in London, UK", "q": "The plant processed 4574kg of food waste during this time, producing 1008m(3) of biogas at average 60.6% methane."}, {"t": "Green Technology Financing Scheme/-i 5.0", "q": "The scheme is made available until 31st December 2026 or upon approval of financing facility amounting up to RM1 billion, whichever is earlier."}], lastCard = null;
+document.querySelectorAll('.ev').forEach(function (a) {
+  a.onclick = function (e) {
+    e.preventDefault(); lastCard = a; var d = QUOTES[Number(a.dataset.i)];
+    $('srcS').textContent = a.querySelector('small').textContent.replace(' ↗', ''); $('srcT').textContent = d.t; $('srcN').textContent = a.querySelector('.num').textContent;
+    $('srcQ').textContent = d.q ? '“' + d.q + '”' : ''; $('srcP').textContent = d.q ? 'Screenshot of the source page with the sentence highlighted, captured December 2026.' : a.querySelector('p').textContent + ' Read from the article; open it to check the wording.';
+    var shot = SHOTS[Number(a.dataset.i)]; $('srcL').hidden = !shot; $('srcL').href = a.href; if (shot) { var cr = CROPS[shot] || ['auto', 100, 0]; $('srcL').style.aspectRatio = cr[0]; $('srcI').style.width = cr[1] + '%'; $('srcI').style.maxWidth = 'none'; $('srcI').style.transform = 'translateY(-' + cr[2] + '%)'; $('srcI').src = 'evidence/' + shot + '.jpg'; $('srcI').alt = 'Screenshot of the source, with the quoted sentence highlighted: ' + d.q; }
+    $('srcA').href = a.href; $('src').hidden = false; $('srcX').focus();
+  };
+});
+function closeSrc() { $('src').hidden = true; if (lastCard) lastCard.focus({ preventScroll: true }); }
+$('srcX').onclick = closeSrc; $('src').onclick = function (e) { if (e.target === $('src')) closeSrc(); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('src').hidden) closeSrc(); });
+$('wGo').onclick = function () { welcome(false); }; $('about').onclick = function () { welcome(true); };
+// ---- Daily app: a simulated day of scale readings (the scale device is not built yet) ----
+var BINS = ['rice and noodles', 'vegetables', 'meat and fish'], day = [17.2, 14.6, 6.6], role = 'member', dTimer = null, dClock = 14 * 60 + 2;
+function kg1(v) { return v.toFixed(1) + ' kg'; }
+function renderDaily(msg) {
+  var mine = day[0] + day[1] + day[2], dig = Math.max(0, mine - 5), own = Math.min(150, mine * 2.5), rest = mine * 0.75, total = own + mine + rest;
+  $('dWho').textContent = role === 'member' ? 'Factory canteen · member of the food court cluster' : 'Food court · host of the shared digester';
+  count('dKg', mine, function (v) { return v.toFixed(1); }, 600); count('dPts', mine * 10, fmt, 600);
+  count('dRM', 126 + mine * 0.1, function (v) { return 'RM' + v.toFixed(2); }, 600);
+  day.forEach(function (v, i) { $('b' + i).style.width = Math.min(100, v / 30 * 100) + '%'; $('k' + i).textContent = kg1(v); });
+  if (msg) $('dLast').textContent = msg;
+  $('dSend').textContent = kg1(dig); $('dNeed').textContent = Math.max(0, Math.round(255 - total));
+  count('hKg', total, function (v) { return Math.round(v) + ' kg'; }, 600); $('hBar').style.width = Math.min(100, total / 255 * 100) + '%';
+  $('h0').textContent = kg1(own); $('h1').textContent = kg1(mine); $('h2').textContent = kg1(rest);
+  count('hGas', total * 0.112, function (v) { return v.toFixed(1); }, 600); count('hOwe', (mine + rest) * 0.1, function (v) { return 'RM' + v.toFixed(2); }, 600);
+  $('hNext').textContent = total >= 255 ? 'Target reached. Extra waste today goes to tomorrow\'s feed.' : 'Still ' + Math.round(255 - total) + ' kg short today. The kopitiam (25 kg a day) and the 40 homes (40 kg) are inside the 1 km circle: invite them.';
+}
+function tickDaily() {
+  var i = Math.floor(Math.random() * 3), add = Math.round((0.3 + Math.random() * 0.9) * 10) / 10; day[i] += add; dClock += 3 + Math.floor(Math.random() * 6);
+  if (day[0] + day[1] + day[2] > 62) { day = [17.2, 14.6, 6.6]; dClock = 14 * 60 + 2; }
+  var hh = Math.floor(dClock / 60), mm = ('0' + dClock % 60).slice(-2);
+  renderDaily('+' + add.toFixed(1) + ' kg ' + BINS[i] + ' · ' + (hh > 12 ? hh - 12 : hh) + ':' + mm + ' pm · +' + Math.round(add * 10) + ' points');
+}
+function setRole(r) { role = r; $('dMember').hidden = r !== 'member'; $('dHost').hidden = r !== 'host'; document.querySelectorAll('.seg [data-role]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.role === r); }); renderDaily(); }
+document.querySelectorAll('.seg [data-role]').forEach(function (b) { b.onclick = function () { setRole(b.dataset.role); }; });
+document.querySelectorAll('.seg [data-price]').forEach(function (b) { b.onclick = function () { gasPrice = Number(b.dataset.price); document.querySelectorAll('.seg [data-price]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); render(); }; });
+function openDaily() { if (level !== 'cluster') setLevel('cluster'); joined[0] = true; joined[1] = true; render(); go(6); }
+$('daily').onclick = openDaily;
+(function () { var h = '', v = [58, 61, 55, 63, 60, 22, 0, 59, 62, 57, 64, 60, 25, 0]; v.forEach(function (x) { h += '<i style="height:' + Math.max(3, x / 64 * 56) + 'px"' + (x < 30 ? ' class="low"' : '') + '></i>'; }); $('dHist').innerHTML = h; })();
+// ?state=1111 preselects neighbours, ?level=area picks a level, ?step=4 opens a step (used for screenshots)
+var q = new URLSearchParams(location.search);
+if (q.get('state')) joined = q.get('state').split('').map(function (ch) { return ch === '1'; }).concat([false, false, false, false]).slice(0, 4);
+render(); map.fitBounds(L.latLngBounds([HOST.ll].concat(SITES.map(function (x) { return x.ll; }))), { paddingTopLeft: [50, 100], paddingBottomRight: [50, 50], maxZoom: 15 });  go(Number(q.get('step')) || 1); setLevel(q.get('level') || (q.get('step') || q.get('state') ? 'cluster' : 'johor')); $('welcome').hidden = !!(q.get('level') || q.get('step') || q.get('state')); if (!$('welcome').hidden) $('wGo').focus({ preventScroll: true });
+</script>
+</body>
+</html>

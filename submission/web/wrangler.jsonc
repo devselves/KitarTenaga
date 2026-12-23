@@ -1,0 +1,6 @@
+{
+  // Kitar Tenaga demo: one static page (example data) served as Workers static assets.
+  "name": "kitar-tenaga",
+  "compatibility_date": "2026-12-14",
+  "assets": { "directory": "./public" }
+}
