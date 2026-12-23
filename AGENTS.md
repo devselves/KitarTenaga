@@ -2,7 +2,9 @@
 
 Read this first. `README.md` explains the product. This file holds the decisions and the rules for changing it.
 
-## Current product decisions
+## Current product decisions (locked 23 December 2026)
+
+Do not change these, the design guide or the game look unless the team says so.
 
 - **One system** for kitchens and homes: the same screens and the same rules.
 - **The bin shows a level, not a weight:** empty, half, full or overfilled. That screen carries no level words and no kg. The state is still announced to screen readers.
@@ -35,6 +37,7 @@ The website in `submission/web`, the entry text and the video are older. They st
 |---|---|
 | `submission/app/index.html` | Bin app: one file, no build step, works offline |
 | `submission/app/test/check.js` | Browser test for the bin app |
+| `submission/app/test/lock.js` | Fails if the approved look, movement, rules or sound changed |
 | `submission/web` | Website on Cloudflare Workers |
 | `submission/draft.md` | Decision log and working notes |
 | `research/`, `evidence/` | Notes with sources, and screenshots of them |
@@ -42,6 +45,7 @@ The website in `submission/web`, the entry text and the video are older. They st
 ## Skills
 
 - `.agents/skills/ui-ux/SKILL.md`: design guide, read before any screen work
+- `.agents/skills/ui-ux/game-look.md`: waste, bubbles, flame, sparks and sound
 - `.agents/skills/change-screen/SKILL.md`: change or add a screen
 - `.agents/skills/check-app/SKILL.md`: test the bin app
 - `.agents/skills/publish-site/SKILL.md`: publish the website

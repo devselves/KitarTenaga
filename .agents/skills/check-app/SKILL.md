@@ -5,6 +5,14 @@ description: Test the Kitar Tenaga bin app in a real browser. Use after any chan
 
 # Check the bin app
 
+First run the design lock. It needs nothing installed and takes a moment:
+
+```
+node submission/app/test/lock.js
+```
+
+If it fails, a locked part was changed. Undo the change, or get the team's yes and then run it with `--accept`. Never run `--accept` just to make the check pass.
+
 The test needs Playwright with Chromium. If it is not installed, install it outside this repository and set `PLAYWRIGHT` to its folder.
 
 ```

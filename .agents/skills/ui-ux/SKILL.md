@@ -7,6 +7,8 @@ description: Kitar Tenaga design guide. Use before designing, changing or review
 
 **The idea:** your waste fills the screen, then becomes a flame. The user is a kitchen worker with wet hands, in a hurry, looking from a metre away.
 
+**Locked on 23 December 2026:** the product decisions in `AGENTS.md`, the colours, text and motion rules below, and the effects in `game-look.md`. If a task needs one of them changed, stop and ask the team. New screens are allowed when they follow these rules.
+
 ## Before you design
 
 Answer these in one line each. If you cannot, do not draw yet.
