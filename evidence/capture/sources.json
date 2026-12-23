@@ -1,0 +1,219 @@
+[
+ {
+  "id": "01",
+  "slug": "lpg-commercial-rm70",
+  "url": "https://www.thestar.com.my/news/nation/2025/06/04/its-a-gas-tronomic-issue",
+  "needles": [
+   [
+    "RM70"
+   ]
+  ]
+ },
+ {
+  "id": "02",
+  "slug": "lpg-subsidy-small-fnb",
+  "url": "https://www.thestar.com.my/news/nation/2025/08/13/lpg-subsidy-to-stay-for-small-food-businesses",
+  "needles": [
+   [
+    "micro and small"
+   ]
+  ]
+ },
+ {
+  "id": "03",
+  "slug": "johor-landfill-40pct",
+  "url": "https://www.thestar.com.my/news/nation/2024/11/27/food-waste-accounts-for-40-of-waste-sent-to-johor-landfills-state-assembly-hears",
+  "needles": [
+   [
+    "Some 40%"
+   ]
+  ]
+ },
+ {
+  "id": "04",
+  "slug": "tnb-food-waste-biogas",
+  "url": "https://www.thestar.com.my/esg/2026/06/26/from-bin-to-biogas",
+  "needles": [
+   [
+    "pilot project to convert food waste"
+   ]
+  ]
+ },
+ {
+  "id": "04",
+  "sub": "b",
+  "slug": "tnb-kajang-digester",
+  "url": "https://www.thestar.com.my/esg/2026/06/26/from-bin-to-biogas",
+  "needles": [
+   [
+    "Since 2018",
+    "Kajang"
+   ]
+  ]
+ },
+ {
+  "id": "05",
+  "slug": "walker-2017-london-digester",
+  "url": "https://eprints.whiterose.ac.uk/112403/",
+  "scope": "#summary_abstract",
+  "prep": "document.querySelectorAll('.expandable').forEach(e=>{e.style.maxHeight='none';e.style.height='auto';e.style.overflow='visible';e.classList.remove('expandable')}); const r=document.getElementById('ep_summary_box_1'); if(r) r.remove();",
+  "needles": [
+   [
+    "4574kg"
+   ]
+  ]
+ },
+ {
+  "id": "05",
+  "sub": "b",
+  "slug": "walker-2017-carbon",
+  "url": "https://eprints.whiterose.ac.uk/112403/",
+  "scope": "#summary_abstract",
+  "prep": "document.querySelectorAll('.expandable').forEach(e=>{e.style.maxHeight='none';e.style.height='auto';e.style.overflow='visible';e.classList.remove('expandable')}); const r=document.getElementById('ep_summary_box_1'); if(r) r.remove();",
+  "needles": [
+   [
+    "0.741"
+   ]
+  ]
+ },
+ {
+  "id": "06",
+  "slug": "banks-2011-uk-plant",
+  "url": "https://agris.fao.org/search/en/records/65df67980f3e94b9e5d83948",
+  "needles": [
+   [
+    "405kWh"
+   ],
+   [
+    "405"
+   ]
+  ]
+ },
+ {
+  "id": "07",
+  "slug": "gtfs-5-period",
+  "url": "https://www.cgc.com.my/en-us/what-we-do/guarantee/green-technology-financing-scheme-i-5-0",
+  "needles": [
+   [
+    "31st December 2026"
+   ]
+  ]
+ },
+ {
+  "id": "07",
+  "sub": "b",
+  "slug": "gtfs-5-balance",
+  "url": "https://www.cgc.com.my/en-us/what-we-do/guarantee/green-technology-financing-scheme-i-5-0",
+  "needles": [
+   [
+    "RM898,600,000"
+   ]
+  ]
+ },
+ {
+  "id": "08",
+  "slug": "budget-2027-tax-incentives",
+  "url": "https://www.thestar.com.my/news/nation/2026/10/09/budget-2027-incentives-investments-for-energy-transition-unveiled",
+  "needles": [
+   [
+    "Dec 31, 2030"
+   ]
+  ]
+ },
+ {
+  "id": "09",
+  "slug": "trexon-gita-2027",
+  "url": "https://trexon.my/commercial",
+  "needles": [
+   [
+    "From 1 January 2027"
+   ]
+  ]
+ },
+ {
+  "id": "10",
+  "slug": "solar-atap",
+  "url": "https://www.pv-magazine.com/2026/01/09/malaysia-introduces-rooftop-solar-scheme-to-replace-net-metering-program-solar-atap/",
+  "needles": [
+   [
+    "commercial and industrial"
+   ],
+   [
+    "commercial"
+   ]
+  ]
+ },
+ {
+  "id": "11",
+  "slug": "dosm-johor-fnb",
+  "url": "https://www.dosm.gov.my/portal-main/release-content/economic-census-2023-food-and-beverage-services-sector",
+  "needles": [
+   [
+    "15,727"
+   ]
+  ]
+ },
+ {
+  "id": "12",
+  "slug": "star-event-catering",
+  "url": "https://www.thestar.com.my/business/business-news/2024/08/05/136453-fb-services-premises-with-rm99bil-gross-output-value-operating-in-2022---dosm",
+  "needles": [
+   [
+    "16,208"
+   ]
+  ]
+ },
+ {
+  "id": "13",
+  "slug": "maeko-composter-prices",
+  "url": "https://www.theedgemarkets.com/article/maeko%C2%A0aims-tie-property-developers-city-councils",
+  "needles": [
+   [
+    "RM2,000"
+   ]
+  ]
+ },
+ {
+  "id": "14",
+  "slug": "winnow-hotels",
+  "url": "https://skift.com/2025/12/08/ai-food-waste-trackers-help-hotels-avoid-tons-of-co%e2%82%82-emissions/",
+  "needles": [
+   [
+    "122,000"
+   ]
+  ]
+ },
+ {
+  "id": "15",
+  "slug": "ampang-food-court-digester",
+  "url": "https://www.thestar.com.my/metro/metro-news/2021/04/08/new-ampang-food-court-to-house-anaerobic-digester-hub",
+  "needles": [
+   [
+    "food scraps into biogas"
+   ]
+  ]
+ },
+ {
+  "id": "16",
+  "slug": "heating-values-gases",
+  "url": "https://www.engineeringtoolbox.com/gross-net-heating-values-d_420.html",
+  "needles": [
+   [
+    "Methane",
+    "8570"
+   ]
+  ]
+ },
+ {
+  "id": "16",
+  "sub": "b",
+  "slug": "heating-values-lpg",
+  "url": "https://www.engineeringtoolbox.com/gross-net-heating-values-d_420.html",
+  "needles": [
+   [
+    "LPG",
+    "10997"
+   ]
+  ]
+ }
+]
