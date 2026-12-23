@@ -1,0 +1,37 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Paths.dc.html": {
+      "h": 960,
+      "is_interactive": true,
+      "title": "Paths",
+      "w": 390,
+      "x": 503,
+      "y": 0
+    },
+    "Pool.dc.html": {
+      "h": 1230,
+      "is_interactive": true,
+      "title": "Map",
+      "w": 390,
+      "x": 33,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-12T02:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {},
+  "order": [
+    "Pool.dc.html",
+    "Paths.dc.html"
+  ],
+  "pages": [],
+  "title": "Kitar Tenaga mockup"
+}

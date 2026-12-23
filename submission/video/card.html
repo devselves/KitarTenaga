@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kitar Tenaga</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+html,body{height:100%;margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(111,208,140,.18),transparent 60%),#0E1F1C;color:#DFF5EA;font-family:Inter,sans-serif}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:36px;padding:0 120px;opacity:0;transition:opacity .6s}.s.on{opacity:1}
+h1{font:700 64px/1.05 'Space Grotesk',sans-serif;margin:0;letter-spacing:-.02em}.g{color:#6FD08C}.o{color:#FF9A4D}
+.t{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.c{padding:28px;background:#16302B;border:1px solid #2A4A43;border-radius:22px;opacity:.35;transition:opacity .4s,border-color .4s,transform .4s}.c.on{opacity:1;border-color:#6FD08C;transform:translateY(-6px)}
+.c b{display:block;font:700 40px 'Space Grotesk',sans-serif}.c span{display:block;margin:6px 0 14px;color:#6FD08C;font-weight:600;font-size:20px}.c p{margin:0;color:#9DBFB2;font-size:18px;line-height:1.45}
+.l p{margin:0;font-size:30px;line-height:1.4;color:#9DBFB2;opacity:.25;transition:opacity .5s,color .5s}.l p.on{opacity:1;color:#DFF5EA}.l{display:flex;flex-direction:column;gap:14px}
+small{font-size:18px;color:#9DBFB2}
+</style></head><body>
+<div class="s" id="team"><h1>The team</h1><div class="t">
+<div class="c"><b>Irfan</b><span>Technical lead</span><p>Builds the simulation engine, the formulas and the device the bin scale is based on.</p></div>
+<div class="c"><b>Celine</b><span>AI engineer</span><p>Builds how the AI explains each result in plain language, while code does the calculating.</p></div>
+<div class="c"><b>Iman</b><span>Analyst</span><p>Researches market, policy and financing, and checks every figure against its source.</p></div></div></div>
+<div class="s" id="why"><h1>Why us</h1><div class="l">
+<p>Waste is never solved because it is seen as unimportant. <span class="o">We want it to matter.</span></p>
+<p>Model built, and checked against two published digesters: <span class="g">within about 30%.</span></p>
+<p>Code calculates. Every figure has a source.</p>
+<p>Example data today. The bin scale is our next build.</p></div></div>
+<div class="s" id="title"><h1><span class="g">Kitar Tenaga</span></h1><h1>One kitchen is too small.<br>We find the neighbours.</h1><small>Future Ready Johor Innovation Challenge · Green Economy · Example data, simulation</small></div>
+<script>
+function show(id){document.querySelectorAll('.s').forEach(function(s){s.classList.toggle('on',s.id===id)})}
+function hi(sel,i){document.querySelectorAll(sel).forEach(function(e,k){e.classList.toggle('on',k<=i)})}
+</script></body></html>
