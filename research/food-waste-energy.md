@@ -148,4 +148,4 @@ Chains through animals or water lose most of the energy (an animal keeps roughly
 - Tex Cycle Bukit Pasir biogas plant: https://naturalgasworld.com/tex-cycle-green-lagoon-launch-biogas-power-plant-in-johor-117804
 - Walker et al. 2017, accepted version (full text read): https://eprints.whiterose.ac.uk/id/eprint/112403/8/Walker%20et%20al_2017_WM_Author%20copy%20%281%29.pdf
 - Al-Wahaibi et al. 2020, Sci Rep 10:15719: https://pmc.ncbi.nlm.nih.gov/articles/PMC7515879
-- Li et al., food waste organic composition and methane (UCL; cites Cho et al. 1995, 294 to 482 mL CH₄ per g VS for cooked meat, boiled rice, cabbage and mixed food waste; per-type values not read): https://discovery-pp.ucl.ac.uk/id/eprint/1563460/1/Borrion_BT_Organic%20Composition_Li%20et%20al.pdf
+- Li et al., food waste organic composition and methane (UCL; cites Cho et al. 1995, per-type values are in `small-gas-tests.md`; cabbage was 277, so the range is 277 to 482): https://discovery-pp.ucl.ac.uk/id/eprint/1563460/1/Borrion_BT_Organic%20Composition_Li%20et%20al.pdf
